@@ -82,6 +82,21 @@ connection status. All readings share one refresh every 30 seconds using the pai
 follows robot IP updates. Missing readings or connection failures mark the
 sensor unavailable. Update BEam as well as this integration to enable it.
 
+# Jibo as a speaker (1.4.0.0)
+
+Native BE/BEacon pairing adds a **media player** for each Jibo (`media_player.<jibo name>`). It needs BEam with the
+Home Assistant speaker (beta, December 2026 or newer); older robots leave it unavailable.
+
+- `media_player.play_media` plays an http(s) URL or a Home Assistant media source (Media panel, local media,
+  TTS). Jibo opens his Music player showing "Now playing from Home Assistant" with the title, like AirPlay.
+- `tts.speak` (or `play_media` with `announce: true`) is an announcement: Jibo pauses what Home Assistant is
+  playing and turns his own music down, plays it without changing the screen, then carries on.
+- Play, pause, stop, volume (Jibo's 0-10 volume), volume up/down and mute (mutes only what Home Assistant plays).
+- "Hey Jibo" turns Home Assistant's audio down while he listens and answers. Swiping the player down stops it.
+- Formats: MP3, WAV, OGG/Vorbis and AAC in an MP4/M4A file. Raw `.aac` (ADTS) files don't play.
+- Jibo fetches the URL himself, so Home Assistant's internal URL must be reachable from him. An `https` URL with a
+  Let's Encrypt certificate fails on Jibo; use Home Assistant's local `http://` address as its internal URL.
+
 # Jibo camera streaming
 
 Native BE/BEacon pairing provides a Camera entity and **Start Camera Stream**,

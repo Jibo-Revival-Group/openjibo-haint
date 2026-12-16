@@ -11,6 +11,7 @@ import logging
 from .const import CONF_COMMAND_SECRET, CONF_JIBO_IP, CONF_SERVER_MODE, CONF_WEBHOOK_ID, DOMAIN, PLATFORMS, is_beefy_mode
 from .camera_stream_client import CameraStreamClient
 from .telemetry import JiboTelemetry, JiboActivity
+from .media_player import JiboSpeaker
 from .say_targets import resolve_targets
 from .coordinator import JiboCoordinator
 
@@ -52,6 +53,9 @@ async def async_setup_entry(hass: HomeAssistant, entry):
         activity = JiboActivity(hass, camera_client, entry)
         hass.data[DOMAIN][entry.entry_id]["activity"] = activity
         await activity.async_refresh()
+        speaker = JiboSpeaker(hass, camera_client, entry)
+        hass.data[DOMAIN][entry.entry_id]["speaker"] = speaker
+        await speaker.async_refresh()
 
     webhook_id = entry.data.get(CONF_WEBHOOK_ID)
     if is_beefy_mode(entry.data.get(CONF_SERVER_MODE)) and webhook_id:
@@ -166,6 +170,8 @@ async def async_unload_entry(hass: HomeAssistant, entry):
             await telemetry.async_shutdown()
         if entry_data and (activity := entry_data.get("activity")):
             await activity.async_shutdown()
+        if entry_data and (speaker := entry_data.get("speaker")):
+            await speaker.async_shutdown()
         if entry_data and (camera_client := entry_data.get("camera_stream")):
             await camera_client.async_close()
         if entry_data and (coordinator := entry_data.get("coordinator")):
