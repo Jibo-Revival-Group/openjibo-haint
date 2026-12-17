@@ -1,14 +1,23 @@
 # OpenJibo
-This Home Assistant integration lets your Jibo control:
-- Lights
-- Thermostats
-- (Likely more in the future)
+
+This Home Assistant integration connects your Jibo to Home Assistant. With it, Jibo can:
+- Control lights, thermostats, switches, fans, covers (blinds, shades, curtains), scenes and scripts by voice
+- Pass anything else Home Assistant's Assist understands (locks, media players, sensors, to-do lists, your own sentences)
+- Act as a speaker: play audio, text-to-speech and announcements from Home Assistant
+- Show his camera, battery, temperatures, charging state and more as Home Assistant entities
+- Speak any text with the **Speak** action (`jibo.say`)
 
 ## Requirements
 - Jibo robot
-- Home Assistant with HACS installed
+- Home Assistant 2026.5.2 or newer, with HACS installed
 - For 5x1, OpenJibo.com, or a self-hosted server: internet (or a reachable server)
 - For 5x1 and Self-Host BEefy: Home Assistant and the Jibo on the same network
+
+## Installation
+1. In HACS, open the menu › **Custom repositories**, add `https://github.com/Jibo-Revival-Group/openjibo-haint` as an **Integration**.
+2. Find **OpenJibo** in HACS, download it, and restart Home Assistant.
+
+To update, open OpenJibo in HACS when it shows an update, download it, and restart Home Assistant.
 
 ## Setup
 1. Go to Devices and click Add Integration
@@ -32,32 +41,35 @@ Same as OpenJibo.com, except you enter your own server URL (for example `http://
 ### Phoenix
 Not supported.
 
-## What this does
-Jibo can control lights and thermostats. If you entered his IP, the integration adds an entity that shows whether he is online, and the `jibo.say` service can make him speak through his built-in TTS service.
+## Rooms and Areas
+Put the Jibo device in a Home Assistant Area (Settings › Devices › Jibo › Area). Then "turn on the lights" and other commands that don't name a room act on Jibo's Area. Light and other entities inherit their device's Area unless they have their own Area assigned.
 
-If something does not work, visit [jiborevived.com](https://jiborevived.com) for support.
+Naming a room works from anywhere: "turn on the bedroom lights", "turn off all office lights" and "turn on both kitchen lights" act on that Area. If no Area has that name, the words are matched against device names instead, so "turn on hexagonal lights" finds a light called Hexagonal Lights (1.4.1.0).
 
-## Light command troubleshooting
+## Troubleshooting
 
-Assign the OpenJibo device and room lights to the same Home Assistant Area. Light entities inherit their device's Area unless they have their own Area assigned.
+**Jibo says "Assign me to an Area in Home Assistant so I can control this room."**
+- Check the Jibo device has an Area (see above).
+- Check there is only one Jibo device for this robot under Settings › Devices. Re-pairing after Jibo's IP address changed can leave an old OpenJibo entry behind; the Area may be set on the old device while the robot now uses the new one. Delete the old entry and set the Area on the remaining device.
+- On integration 1.4.0.0 and older, naming a room that doesn't exist (or a device name Jibo took for a room) also gave this message. Update to 1.4.1.0 or newer.
+- With debug logging on, the integration logs why no Area was found: no device for this entry, or the device that has no Area.
 
-With the updated BEefy server and integration installed, Jibo waits up to three seconds for a light-command result. A successful reply confirms that Home Assistant completed the service call; it does not verify the physical light's state. BEefy and 5x1 always return commands through the requesting robot, which authenticates to Home Assistant using its saved Yes/No pairing. They do not use portal pairing codes or the legacy Home Assistant WebSocket connection. Portal pairing remains available only for older servers such as OpenJibo.com.
+**A light command does nothing or reports a failure**
+Jibo waits up to three seconds for a light-command result. A successful reply confirms that Home Assistant completed the service call; it does not verify the physical light's state. BEefy and 5x1 always return commands through the requesting robot, which authenticates to Home Assistant using its saved Yes/No pairing. They do not use portal pairing codes or the legacy Home Assistant WebSocket connection. Portal pairing remains available only for older servers such as OpenJibo.com.
 
-Enable debug logging for OpenJibo and repeat the command. Match the `requestId` in the integration's command receipt, target Area, and result logs with the server's dispatch and result logs. Missing Areas, empty rooms, authentication failures, and service errors now return failures. A timeout means confirmation did not arrive; the action may still have executed, so check the light before repeating it.
+Enable debug logging for OpenJibo and repeat the command. Match the `requestId` in the integration's command receipt, target Area, and result logs with the server's dispatch and result logs. Missing Areas, empty rooms, authentication failures, and service errors return failures. A timeout means confirmation did not arrive; the action may still have executed, so check the light before repeating it.
 
-After updating both components, restart the integration and server, then test one room-light command and one named-light command. Each should produce one service call and one correlated result. If Jibo requests pairing, use the pairing flow for your selected server above.
+After updating, restart the integration and server, then test one room-light command and one named-light command. Each should produce one service call and one correlated result. If Jibo requests pairing, use the pairing flow for your selected server above.
 
-Run the mocked receiver and reconnect tests from this repository with:
+For other problems, ask on the [Jibo Revival Group forum](https://forum.jiborevival.com).
 
-```sh
-python3 -m unittest discover -s tests -v
-```
-# Jibo telemetry
+## Jibo telemetry
 
 **IP Address** shows Jibo’s current configured address for all pairing modes,
 including robot IP updates, refreshed every 30 seconds. Without a configured
 address, the sensor shows unknown. The retired **Head Touch** entity is removed
-automatically when the integration reloads.
+automatically when the integration reloads. If you entered his IP, an entity
+also shows whether he is online.
 
 **Charging State** reports Charging, Not Charging, or Not Plugged In.
 **Microphone RMS** reports the SDK's raw `db_rms` waveform level in dB; it is
@@ -82,7 +94,7 @@ connection status. All readings share one refresh every 30 seconds using the pai
 follows robot IP updates. Missing readings or connection failures mark the
 sensor unavailable. Update BEam as well as this integration to enable it.
 
-# Jibo as a speaker (1.4.0.0)
+## Jibo as a speaker (1.4.0.0)
 
 Native BE/BEacon pairing adds a **media player** for each Jibo (`media_player.<jibo name>`). It needs BEam with the
 Home Assistant speaker (beta, December 2026 or newer); older robots leave it unavailable.
@@ -97,17 +109,16 @@ Home Assistant speaker (beta, December 2026 or newer); older robots leave it una
 - Jibo fetches the URL himself, so Home Assistant's internal URL must be reachable from him. An `https` URL with a
   Let's Encrypt certificate fails on Jibo; use Home Assistant's local `http://` address as its internal URL.
 
-# Jibo camera streaming
+## Jibo camera streaming
 
 Native BE/BEacon pairing provides a Camera entity and **Start Camera Stream**,
 **Stop Camera Stream**, and **Toggle Camera Stream** buttons on the existing
 Jibo device. HA must reach Jibo locally on port 8123 and have its ffmpeg
-integration available. Viewing the Camera does not start capture.
+integration available. Viewing the Camera does not start capture. While someone
+is watching, Jibo's light ring pulses green.
 
-Camera streaming is enabled for on-robot testing without a validation record.
-See `BEam/docs/camera-streaming.md` in the BEcosystem workspace for native
-transport details and testing steps. Streaming performance still needs to be
-measured on a real Jibo. Cloud-only OpenJibo pairings do not expose these local camera entities.
+Streaming performance still needs to be measured on a real Jibo. Cloud-only
+OpenJibo pairings do not expose these local camera entities.
 
 ## Everyday voice controls (5x1 / self-hosted BEefy)
 
@@ -121,7 +132,7 @@ add new server capabilities to OpenJibo.com or self-hosted legacy OpenJibo.
 
 | Device | Example commands |
 | --- | --- |
-| Lights | “Set the bedroom lights blue”; “Set the lights to 40 percent”; “Set the desk lamp to warm white”; “Set the lights to 3000 Kelvin” |
+| Lights | “Set the bedroom lights blue”; “Set the lights to 40 percent”; “Set the desk lamp to warm white”; “Set the lights to 3000 Kelvin”; “Turn off all office lights” |
 | Thermostats | “Set the bedroom thermostat to 72”; “Set the thermostat to 20 Celsius”; “Set the thermostat to heat”; “Turn off the thermostat” |
 | Switches | “Turn on the desk switch”; “Turn off the switches in the bedroom” |
 | Fans | “Turn on the fan”; “Set the office fan to 50 percent” |
@@ -137,16 +148,12 @@ Existing warmer/cooler requests and indoor temperature queries continue to work.
 Explicit Celsius/Fahrenheit requests convert to HA's configured temperature unit;
 requests without a unit retain existing HA temperature behavior.
 
-Unnamed commands use Jibo's Area. Plural room requests such as “bedroom lights”
-select matching entities in that Area, including inherited device Areas. If no
-Area has that name, the words are matched against entity names instead, so
-“turn on hexagonal lights” finds a light called Hexagonal Lights rather than
-asking you to assign Jibo an Area (1.4.1.0). Named
-single devices use entity names/aliases first, then an Area of that name. Multiple
-single-device matches prompt for a choice; answer with a unique displayed name
-or entity ID, or say “cancel.” Pending choices expire after 60 seconds. Scenes and
-scripts require their entity names. Whole-home requests require explicit wording,
-such as “turn off all lights.”
+Unnamed commands use Jibo's Area, and named rooms work as described under
+[Rooms and Areas](#rooms-and-areas). Named single devices use entity names/aliases
+first, then an Area of that name. Multiple single-device matches prompt for a
+choice; answer with a unique displayed name or entity ID, or say “cancel.” Pending
+choices expire after 60 seconds. Scenes and scripts require their entity names.
+Whole-home requests require explicit wording, such as “turn off all lights.”
 
 Capabilities and values are checked before group actions run. An unavailable or
 unsupported group member rejects the request. Percentages must be between 0 and
@@ -165,6 +172,14 @@ When Jibo hears something none of his own commands handle, he asks Home Assistan
 - Your own custom sentences and intent scripts
 
 Jibo only speaks Assist's answers and confirmations. If Assist doesn't understand the sentence or reports an error, Jibo carries on as if it hadn't asked. It always uses Home Assistant's built-in agent, even if you've set an AI agent as your default. Assist only controls entities exposed to it (Settings › Voice assistants › Expose); locks and alarms are not exposed by default, so expose them only if you're comfortable with anyone near Jibo using them. Needs this integration, BEam or BEnch beta with the relay update, and BEefy from November 2026.
+
+## Development
+
+Run the mocked receiver and reconnect tests from this repository with:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
 
 ### Real-device smoke checklist
 
