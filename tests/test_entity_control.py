@@ -185,6 +185,38 @@ class EntityControlTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.coordinator._send_command_result.call_args.args[1], 'not_found')
         self.coordinator.hass.services.async_call.assert_not_awaited()
 
+    async def test_area_name_that_is_a_light_name_is_not_missing_area(self):
+        # BEefy reads "turn on hexagonal lights" as the area "hexagonal" (openjibo-haint#2).
+        self.add('light.hexagonal_lights', 'Hexagonal Lights', area='office')
+        payload = dict(command='entity_control', requestId='r', domain='light', action='turn_on',
+                       scope='area', targetName='hexagonal')
+        await self.coordinator._handle_command(payload, authenticated=True)
+        self.coordinator.hass.services.async_call.assert_awaited_once_with(
+            'light', 'turn_on', {'entity_id': 'light.hexagonal_lights'}, blocking=True)
+        payload['targetName'] = 'both office'
+        await self.coordinator._handle_command(payload, authenticated=True)
+        self.assertEqual(self.coordinator._send_command_result.call_args.args[1], 'not_found')
+        self.assertNotIn('message', self.coordinator._send_command_result.call_args.kwargs)
+
+    def test_jibo_area_comes_from_this_entrys_device(self):
+        from custom_components.jibo.coordinator import JiboCoordinator
+        coordinator = object.__new__(JiboCoordinator)
+        coordinator.hass = None
+        coordinator.entry = types.SimpleNamespace(entry_id='new', title='Jibo')
+        device = types.SimpleNamespace(area_id='office', name='Jibo', name_by_user=None)
+        owned = {'new': [device]}
+        devices.async_entries_for_config_entry = lambda registry, entry_id: owned.get(entry_id, [])
+        self.registry.entities.clear()
+        self.assertEqual(coordinator._get_jibo_area_id(), 'office')
+        device.area_id = None
+        with self.assertLogs('custom_components.jibo.coordinator', 'WARNING') as logs:
+            self.assertIsNone(coordinator._get_jibo_area_id())
+        self.assertIn("'Jibo' (config entry new) has no area", logs.output[0])
+        owned.clear()
+        with self.assertLogs('custom_components.jibo.coordinator', 'WARNING') as logs:
+            self.assertIsNone(coordinator._get_jibo_area_id())
+        self.assertIn('No device for OpenJibo config entry new', logs.output[0])
+
 
 class ConversationTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):

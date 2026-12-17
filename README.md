@@ -138,7 +138,10 @@ Explicit Celsius/Fahrenheit requests convert to HA's configured temperature unit
 requests without a unit retain existing HA temperature behavior.
 
 Unnamed commands use Jibo's Area. Plural room requests such as “bedroom lights”
-select matching entities in that Area, including inherited device Areas. Named
+select matching entities in that Area, including inherited device Areas. If no
+Area has that name, the words are matched against entity names instead, so
+“turn on hexagonal lights” finds a light called Hexagonal Lights rather than
+asking you to assign Jibo an Area (1.4.1.0). Named
 single devices use entity names/aliases first, then an Area of that name. Multiple
 single-device matches prompt for a choice; answer with a unique displayed name
 or entity ID, or say “cancel.” Pending choices expire after 60 seconds. Scenes and

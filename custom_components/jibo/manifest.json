@@ -13,7 +13,7 @@
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/Jibo-Revival-Group/openjibo-haint/issues",
   "requirements": [],
-  "version": "1.4.0.0",
+  "version": "1.4.1.0",
   "zeroconf": [
     {
       "type": "_ssh._tcp.local.",

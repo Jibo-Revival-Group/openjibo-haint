@@ -1,6 +1,9 @@
 """Allowlisted everyday entity actions, resolved and validated inside HA."""
+import logging
 import math
 import re
+
+_LOGGER = logging.getLogger(__name__)
 
 ACTIONS = {
     'light': {'turn_on', 'turn_off', 'brightness', 'color', 'color_temperature'},
@@ -129,10 +132,12 @@ async def handle_entity_control(coordinator, payload, request_id, *, allow_legac
         areas = ar.async_get(coordinator.hass)
         matches = [a for a in areas.areas.values() if target in
                    {normalize(a.name), normalize(a.id), *(normalize(n) for n in (getattr(a, 'aliases', None) or []))}]
-        if len(matches) != 1:
-            await coordinator._send_command_result(request_id, 'not_found', message='missing_area')
-            return True
-        area_id = matches[0].id
+        if len(matches) == 1:
+            area_id = matches[0].id
+        else:
+            # "hexagonal lights" reaches us as an area; missing_area would wrongly tell users to assign Jibo one.
+            _LOGGER.info('No single area named %r; matching entity names instead', payload.get('targetName'))
+            scope = 'named'
     if area_id is not None:
         entries = [e for e in entries if coordinator._resolve_entity_area_id(registry, devices, e) == area_id]
     elif scope == 'entity':

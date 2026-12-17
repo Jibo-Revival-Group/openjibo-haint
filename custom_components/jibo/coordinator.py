@@ -948,7 +948,8 @@ class JiboCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         from homeassistant.helpers import entity_registry as er
 
         device_registry = dr.async_get(self.hass)
-        device = device_registry.async_get_device(identifiers={(DOMAIN, self.entry.entry_id)})
+        # async_get_device is deprecated from HA 2026.12 (breaks 2027.8); this works on old and new HA.
+        device = next(iter(dr.async_entries_for_config_entry(device_registry, self.entry.entry_id)), None)
         if device is not None and device.area_id:
             return device.area_id
 
@@ -963,9 +964,12 @@ class JiboCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 return area_id
 
         if device is None:
-            _LOGGER.warning("OpenJibo device entry not found; cannot control room lights")
+            _LOGGER.warning("No device for OpenJibo config entry %s (%s); cannot control this room",
+                            self.entry.entry_id, self.entry.title)
         else:
-            _LOGGER.warning("OpenJibo device has no area assigned; cannot control room lights")
+            # A re-paired robot gets a new entry and device; the old device may still hold the area.
+            _LOGGER.warning("OpenJibo device %r (config entry %s) has no area; assign it one to control this room",
+                            device.name_by_user or device.name, self.entry.entry_id)
         return None
 
     def _resolve_entity_area_id(self, entity_registry, device_registry, entity) -> str | None:
