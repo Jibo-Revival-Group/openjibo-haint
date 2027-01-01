@@ -121,6 +121,10 @@ class JiboConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not jibo_ip:
                 errors[CONF_JIBO_IP] = "cannot_connect"
             else:
+                # Checked before Jibo is asked: pairing again replaces the password of an existing entry.
+                # Discovery may have a flow open for the same robot; that must not discard his Yes.
+                await self.async_set_unique_id(f"beefy:{jibo_ip}", raise_on_progress=False)
+                self._abort_if_unique_id_configured()
                 instance_id = str(uuid.uuid4())
                 webhook_id = uuid.uuid4().hex
                 ha_port = _ha_port(self.hass)
@@ -136,8 +140,6 @@ class JiboConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 if error:
                     errors["base"] = error
                 else:
-                    await self.async_set_unique_id(f"beefy:{jibo_ip}")
-                    self._abort_if_unique_id_configured()
                     name = await _robot_name(jibo_ip)
                     server_url = FIVE_X1_URL if mode == MODE_5X1 else ""
                     return self.async_create_entry(

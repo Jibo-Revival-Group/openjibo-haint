@@ -14,18 +14,29 @@ for name, value in dict(Schema=lambda s: s, Required=lambda k, default=None: (k,
     setattr(vol, name, getattr(vol, name, value))
 
 
+class AbortFlow(Exception):
+    pass
+
+
 class ConfigFlow:
     def __init_subclass__(cls, **kw):
         pass
 
     def __init__(self):
-        self.context, self._unique_id = {}, None
+        self.context, self._unique_id, self.hass = {}, None, None
+        self.configured, self.discovered = set(), set()
 
-    async def async_set_unique_id(self, uid):
+    async def async_set_unique_id(self, uid, *, raise_on_progress=True):
+        if raise_on_progress and uid in self.discovered:
+            raise AbortFlow('already_in_progress')
         self._unique_id = uid
 
     def _abort_if_unique_id_configured(self):
-        pass
+        if self._unique_id in self.configured:
+            raise AbortFlow('already_configured')
+
+    def async_create_entry(self, title, data):
+        return {'type': 'create_entry', 'title': title, 'data': data}
 
     def _async_abort_entries_match(self, match):
         pass
@@ -65,3 +76,18 @@ class DiscoveryTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(config_flow, '_beacon_hostname', return_value=None):
             self.assertEqual((await flow.async_step_zeroconf(info('192.168.7.101')))['reason'], 'not_jibo')
         self.assertEqual((await flow.async_step_zeroconf(info('fd2a::1')))['reason'], 'not_jibo')
+
+    async def test_pairing_is_kept_when_discovery_finds_the_robot_meanwhile(self):
+        flow = config_flow.JiboConfigFlow()
+        flow.discovered.add('beefy:192.168.7.165')
+        with patch.object(config_flow, '_pair_with_robot', return_value=(None, 'secret')), \
+                patch.object(config_flow, '_robot_name', return_value='Auburn-Motor-Salad-Angora'):
+            result = await flow.async_step_five_x1({config_flow.CONF_JIBO_IP: '192.168.7.165'})
+        self.assertEqual((result['type'], result['title']), ('create_entry', 'Auburn-Motor-Salad-Angora'))
+
+    async def test_configured_robot_is_not_asked_again(self):
+        flow = config_flow.JiboConfigFlow()
+        flow.configured.add('beefy:192.168.7.165')
+        with patch.object(config_flow, '_pair_with_robot') as pair, self.assertRaises(AbortFlow):
+            await flow.async_step_five_x1({config_flow.CONF_JIBO_IP: '192.168.7.165'})
+        pair.assert_not_called()

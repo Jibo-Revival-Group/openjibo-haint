@@ -5,7 +5,7 @@ This Home Assistant integration connects your Jibo to Home Assistant. With it, J
 - Pass anything else Home Assistant's Assist understands (locks, media players, sensors, to-do lists, your own sentences)
 - Act as a speaker: play audio, text-to-speech and announcements from Home Assistant
 - Show his camera, battery, temperatures, charging state and more as Home Assistant entities
-- Speak any text with the **Speak** action (`jibo.say`)
+- Speak any text with the **Speak** action (`jibo.say`) or his **Speak** notify entity (`notify.send_message`)
 
 ## Requirements
 - Jibo robot
@@ -94,6 +94,27 @@ connection status. All readings share one refresh every 30 seconds using the pai
 follows robot IP updates. Missing readings or connection failures mark the
 sensor unavailable. Update BEam as well as this integration to enable it.
 
+The **Speak** notify entity (`notify.<jibo name>_speak`) makes Jibo say a message
+with `notify.send_message`, in his own voice. Like `jibo.say`, it reports an error
+when he can't be reached or while his camera is streaming.
+
+To report a problem, download the diagnostics from the device page. The pairing
+password, addresses and the robot's name are left out.
+
+## Touch, people, screen, settings and photos
+
+Native BE/BEacon pairing also adds:
+
+- **Head Touch**, an event entity with `touched` and `released`, for automations. Jibo pushes it, so it arrives at once.
+- **Someone in View** and **People in View**: how many people Jibo's own vision is tracking, held for five seconds
+  while a face is lost. No pictures and no names reach Home Assistant.
+- **Screen**, a camera entity that shows what is on Jibo's face. It is his display, not his camera.
+- **Captions**, **Automatic Updates** and **Wake-up Time** (2:00 to 11:00).
+- **Photos** Jibo took, in the Media panel under **Jibo**. Everybody who can sign in to this Home Assistant can see them.
+
+Touch and vision come from the robot's own services on ports 8282 and 8484. The screen, settings and photos need
+BEacon without a password: with one set, they are unavailable and everything else keeps working.
+
 ## Jibo as a speaker (1.4.0.0)
 
 Native BE/BEacon pairing adds a **media player** for each Jibo (`media_player.<jibo name>`). It needs BEam with the
@@ -115,9 +136,10 @@ Native BE/BEacon pairing provides a Camera entity and **Start Camera Stream**,
 **Stop Camera Stream**, and **Toggle Camera Stream** buttons on the existing
 Jibo device. HA must reach Jibo locally on port 8123 and have its ffmpeg
 integration available. Viewing the Camera does not start capture. While someone
-is watching, Jibo's light ring pulses green.
+is watching, Jibo's light ring pulses green. `camera.turn_on` and `camera.turn_off`
+start and stop the stream as well, for automations and scripts.
 
-Streaming performance still needs to be measured on a real Jibo. Cloud-only
+Measured on one real Jibo over Wi-Fi: 1280×720 at about 15 frames per second. Cloud-only
 OpenJibo pairings do not expose these local camera entities.
 
 ## Everyday voice controls (5x1 / self-hosted BEefy)
