@@ -1,5 +1,5 @@
 DOMAIN = "jibo"
-PLATFORMS = ["binary_sensor", "button", "camera", "media_player", "sensor"]
+PLATFORMS = ["binary_sensor", "button", "camera", "media_player", "notify", "sensor"]
 
 CONF_SERVER_URL = "server_url"
 CONF_SERVER_MODE = "server_mode"

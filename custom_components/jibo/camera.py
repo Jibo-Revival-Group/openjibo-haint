@@ -9,7 +9,7 @@ import zlib
 
 from aiohttp import web
 
-from homeassistant.components.camera import Camera
+from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -49,6 +49,7 @@ class JiboCamera(CoordinatorEntity, Camera):
     _attr_has_entity_name = True
     _attr_name = "Camera"
     _attr_icon = "mdi:video"
+    _attr_supported_features = CameraEntityFeature.ON_OFF
 
     def __init__(self, client, entry, name, binary) -> None:
         Camera.__init__(self)
@@ -66,6 +67,12 @@ class JiboCamera(CoordinatorEntity, Camera):
         return bool(self.coordinator.last_update_success and self.coordinator.data
                     and self.coordinator.data.get("state") == "streaming")
 
+    async def async_turn_on(self) -> None:
+        await self.coordinator.async_command("start")
+
+    async def async_turn_off(self) -> None:
+        await self.coordinator.async_command("stop")
+
     @property
     def extra_state_attributes(self):
         data = self.coordinator.data or {}
@@ -77,7 +84,7 @@ class JiboCamera(CoordinatorEntity, Camera):
         async with self.coordinator.video() as response:
             args = [self._binary, "-hide_banner", "-loglevel", "error",
                     "-analyzeduration", "100000", "-probesize", "32768", "-i", "pipe:0",
-                    "-an", "-vf", "scale=640:360", "-r", "15"]
+                    "-an", "-r", "15"]
             args += ["-frames:v", "1", "-f", "image2pipe", "-vcodec", "png"] if still else ["-f", "mpjpeg", "-q:v", "5"]
             args += ["pipe:1"]
             try:

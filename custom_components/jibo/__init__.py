@@ -13,6 +13,7 @@ from .camera_stream_client import CameraStreamClient
 from .telemetry import JiboTelemetry, JiboActivity
 from .media_player import JiboSpeaker
 from .say_targets import resolve_targets
+from .speech import async_speak, check_can_speak
 from .coordinator import JiboCoordinator
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -79,52 +80,13 @@ async def async_setup_entry(hass: HomeAssistant, entry):
                 raise HomeAssistantError(str(error)) from None
             targets = list(dict.fromkeys(data["jibo_ip"] for data in selected if data.get("jibo_ip")))
 
-            for data in hass.data[DOMAIN].values():
-                camera_client = data.get("camera_stream")
-                if data.get("jibo_ip") in targets and camera_client and camera_client.data and camera_client.data.get("state") != "off":
-                    raise HomeAssistantError("Stop Jibo's camera stream before asking him to speak")
-
             if not targets:
-                _LOGGER.warning(
-                    "No Jibo robot matched filter %r. Configured robots: %s",
-                    robot_filter,
-                    [d["name"] for d in hass.data[DOMAIN].values()],
-                )
-                return
-
-            payload = {
-                "prompt": message,
-                "locale": "en-us",
-                "voice": "griffin",
-                "duration_stretch": 1,
-                "pitch": 3,
-                "pitchBandwidth": 0.4,
-                "mode": "text",
-                "outputMode": "stream",
-                "timeout": None,
-                "volume": 0,
-                "whisper": "FALSE",
-                "samplerate": 48000,
-                "postfilter": 0.4,
-                "framerate": 240,
-                "unvoicedvoiced": 0.35,
-                "allPass": 0.76,
-                "gvMCEP": 0.9,
-                "cached": "TRUE",
-            }
-
-            async with aiohttp.ClientSession() as session:
-                for ip in targets:
-                    url = f"http://{ip}:8089/tts_speak"
-                    try:
-                        async with session.post(url, json=payload) as response:
-                            if response.status != 200:
-                                _LOGGER.error(
-                                    "Jibo at %s returned %s: %s",
-                                    ip, response.status, await response.text(),
-                                )
-                    except aiohttp.ClientError as e:
-                        _LOGGER.error("Error communicating with Jibo at %s: %s", ip, e)
+                names = ", ".join(d["name"] for d in hass.data[DOMAIN].values())
+                raise HomeAssistantError(f"No Jibo matches {robot_filter!r}. Configured robots: {names}")
+            for data in hass.data[DOMAIN].values():
+                if data.get("jibo_ip") in targets:
+                    check_can_speak(data)
+            await async_speak(hass, targets, message)
 
         hass.services.async_register(DOMAIN, "say", handle_say, schema=_SAY_SCHEMA)
 

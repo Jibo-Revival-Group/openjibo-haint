@@ -5,7 +5,7 @@ This Home Assistant integration connects your Jibo to Home Assistant. With it, J
 - Pass anything else Home Assistant's Assist understands (locks, media players, sensors, to-do lists, your own sentences)
 - Act as a speaker: play audio, text-to-speech and announcements from Home Assistant
 - Show his camera, battery, temperatures, charging state and more as Home Assistant entities
-- Speak any text with the **Speak** action (`jibo.say`)
+- Speak any text with the **Speak** action (`jibo.say`) or his **Speak** notify entity (`notify.send_message`)
 
 ## Requirements
 - Jibo robot
@@ -94,6 +94,13 @@ connection status. All readings share one refresh every 30 seconds using the pai
 follows robot IP updates. Missing readings or connection failures mark the
 sensor unavailable. Update BEam as well as this integration to enable it.
 
+The **Speak** notify entity (`notify.<jibo name>_speak`) makes Jibo say a message
+with `notify.send_message`, in his own voice. Like `jibo.say`, it reports an error
+when he can't be reached or while his camera is streaming.
+
+To report a problem, download the diagnostics from the device page. The pairing
+password, addresses and the robot's name are left out.
+
 ## Jibo as a speaker (1.4.0.0)
 
 Native BE/BEacon pairing adds a **media player** for each Jibo (`media_player.<jibo name>`). It needs BEam with the
@@ -115,9 +122,10 @@ Native BE/BEacon pairing provides a Camera entity and **Start Camera Stream**,
 **Stop Camera Stream**, and **Toggle Camera Stream** buttons on the existing
 Jibo device. HA must reach Jibo locally on port 8123 and have its ffmpeg
 integration available. Viewing the Camera does not start capture. While someone
-is watching, Jibo's light ring pulses green.
+is watching, Jibo's light ring pulses green. `camera.turn_on` and `camera.turn_off`
+start and stop the stream as well, for automations and scripts.
 
-Streaming performance still needs to be measured on a real Jibo. Cloud-only
+Measured on one real Jibo over Wi-Fi: 1280×720 at about 15 frames per second. Cloud-only
 OpenJibo pairings do not expose these local camera entities.
 
 ## Everyday voice controls (5x1 / self-hosted BEefy)

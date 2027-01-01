@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.const import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_JIBO_IP, DOMAIN
@@ -32,6 +33,7 @@ SENSORS = (
     ("fan_speed", "Fan Speed", None, "%"),
     ("speaker_volume", "Speaker Volume", None, "%"),
 )
+DIAGNOSTIC = {"battery_temperature", "main_board_temperature", "cpu_temperature", "system_voltage", "fan_speed"}
 
 
 class JiboTelemetrySensor(CoordinatorEntity, SensorEntity):
@@ -45,6 +47,7 @@ class JiboTelemetrySensor(CoordinatorEntity, SensorEntity):
         self._attr_name = label
         self._attr_device_class = device_class
         self._attr_native_unit_of_measurement = unit
+        self._attr_entity_category = EntityCategory.DIAGNOSTIC if key in DIAGNOSTIC else None
         self._attr_suggested_display_precision = 0 if unit == "%" else 1
         self._attr_icon = {"fan_speed": "mdi:fan", "speaker_volume": "mdi:volume-high"}.get(key)
         self._attr_device_info = {
@@ -78,6 +81,7 @@ class JiboIPAddressSensor(SensorEntity):
     _attr_has_entity_name = True
     _attr_name = "IP Address"
     _attr_icon = "mdi:ip-network"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_should_poll = True
 
     def __init__(self, entry, name):

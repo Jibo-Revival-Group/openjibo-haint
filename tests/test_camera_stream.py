@@ -80,6 +80,8 @@ helper.CoordinatorEntity = CoordinatorEntity
 helper.UpdateFailed = HomeAssistantError
 module("homeassistant.helpers.aiohttp_client").async_get_clientsession = lambda hass: hass.session
 module("homeassistant.components.camera").Camera = Camera
+sys.modules["homeassistant.components.camera"].CameraEntityFeature = types.SimpleNamespace(ON_OFF=1)
+module("homeassistant.const").EntityCategory = types.SimpleNamespace(DIAGNOSTIC="diagnostic")
 module("homeassistant.components.button").ButtonEntity = type("ButtonEntity", (), {})
 sensor_module = module("homeassistant.components.sensor")
 sensor_module.SensorEntity = type("SensorEntity", (), {})
@@ -166,6 +168,13 @@ class CameraEntities(unittest.IsolatedAsyncioTestCase):
             self.client.async_command.assert_awaited_with(action)
             self.assertEqual(entity._attr_device_info["identifiers"], self.camera._attr_device_info["identifiers"])
         self.assertEqual(len({e._attr_unique_id for e in entities}), 3)
+
+    async def test_camera_turn_on_and_off_use_the_same_commands(self):
+        client = types.SimpleNamespace(async_command=AsyncMock(), data={"state": "off"}, last_update_success=True)
+        camera = JiboCamera(client, types.SimpleNamespace(entry_id="one"), "Jibo", "ffmpeg")
+        await camera.async_turn_on()
+        await camera.async_turn_off()
+        self.assertEqual([call.args[0] for call in client.async_command.await_args_list], ["start", "stop"])
 
     async def test_cloud_pairing_has_no_local_entities(self):
         hass = types.SimpleNamespace(data={DOMAIN: {self.entry.entry_id: {"name": "Jibo"}}})
