@@ -45,11 +45,31 @@ async def async_setup_entry(
             JiboTelemetryBinarySensor(telemetry, entry, data["name"], "plugged_in", "Plugged in", BinarySensorDeviceClass.PLUG),
             JiboTelemetryBinarySensor(telemetry, entry, data["name"], "hatch_open", "Hatch State", BinarySensorDeviceClass.OPENING),
         ])
+    if (vision := data.get("vision")) is not None:
+        async_add_entities([JiboSomeoneInView(vision, entry, data["name"])])
     activity = data.get("activity")
     if activity is not None:
         async_add_entities([
             JiboTelemetryBinarySensor(activity, entry, data["name"], "sleeping", "Sleeping", None),
         ])
+
+
+class JiboSomeoneInView(CoordinatorEntity, BinarySensorEntity):
+    _attr_has_entity_name = True
+    _attr_name = "Someone in View"
+    _attr_device_class = BinarySensorDeviceClass.OCCUPANCY
+
+    def __init__(self, vision, entry, name):
+        super().__init__(vision)
+        self._attr_unique_id = f"{entry.entry_id}_someone_in_view"
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)}, "name": name,
+            "manufacturer": "Jibo Inc.", "model": "Jibo",
+        }
+
+    @property
+    def is_on(self):
+        return None if self.coordinator.data is None else self.coordinator.data > 0
 
 
 class JiboTelemetryBinarySensor(CoordinatorEntity, BinarySensorEntity):

@@ -7,11 +7,13 @@ from contextlib import asynccontextmanager, suppress
 import struct
 import zlib
 
+import aiohttp
 from aiohttp import web
 
 from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.aiohttp_client import async_aiohttp_proxy_web, async_get_clientsession
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -43,6 +45,47 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
     client = data.get("camera_stream")
     if client is not None:
         async_add_entities([JiboCamera(client, entry, data["name"], get_ffmpeg_manager(hass).binary)])
+    if data.get("settings") is not None:
+        async_add_entities([JiboScreen(data["settings"], client, entry, data["name"])])
+
+
+class JiboScreen(CoordinatorEntity, Camera):
+    """What is on Jibo's face. This is his display, not his camera."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Screen"
+    _attr_icon = "mdi:robot-happy"
+
+    def __init__(self, settings, client, entry, name) -> None:
+        Camera.__init__(self)
+        CoordinatorEntity.__init__(self, settings)
+        self._client = client
+        self._attr_unique_id = f"{entry.entry_id}_screen"
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)}, "name": name,
+            "manufacturer": "Jibo Inc.", "model": "Jibo",
+        }
+
+    @property
+    def available(self) -> bool:
+        screen = (self.coordinator.data or {}).get("screen", {})
+        return bool(self.coordinator.last_update_success and screen.get("available"))
+
+    async def async_camera_image(self, width=None, height=None) -> bytes | None:
+        try:
+            async with async_get_clientsession(self.hass).get(
+                self._client.endpoint("", api="screen.jpg"), headers=self._client.headers(),
+                allow_redirects=False, timeout=aiohttp.ClientTimeout(total=10, connect=5),
+            ) as response:
+                return await response.read() if response.status == 200 else None
+        except (aiohttp.ClientError, TimeoutError):
+            return None
+
+    async def handle_async_mjpeg_stream(self, request):
+        return await async_aiohttp_proxy_web(self.hass, request, async_get_clientsession(self.hass).get(
+            self._client.endpoint("stream", api="screen"), headers=self._client.headers(),
+            allow_redirects=False, timeout=aiohttp.ClientTimeout(total=None, connect=5),
+        ))
 
 
 class JiboCamera(CoordinatorEntity, Camera):

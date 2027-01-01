@@ -101,6 +101,20 @@ when he can't be reached or while his camera is streaming.
 To report a problem, download the diagnostics from the device page. The pairing
 password, addresses and the robot's name are left out.
 
+## Touch, people, screen, settings and photos
+
+Native BE/BEacon pairing also adds:
+
+- **Head Touch**, an event entity with `touched` and `released`, for automations. Jibo pushes it, so it arrives at once.
+- **Someone in View** and **People in View**: how many people Jibo's own vision is tracking, held for five seconds
+  while a face is lost. No pictures and no names reach Home Assistant.
+- **Screen**, a camera entity that shows what is on Jibo's face. It is his display, not his camera.
+- **Captions**, **Automatic Updates** and **Wake-up Time** (2:00 to 11:00).
+- **Photos** Jibo took, in the Media panel under **Jibo**. Everybody who can sign in to this Home Assistant can see them.
+
+Touch and vision come from the robot's own services on ports 8282 and 8484. The screen, settings and photos need
+BEacon without a password: with one set, they are unavailable and everything else keeps working.
+
 ## Jibo as a speaker (1.4.0.0)
 
 Native BE/BEacon pairing adds a **media player** for each Jibo (`media_player.<jibo name>`). It needs BEam with the

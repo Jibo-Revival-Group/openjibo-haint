@@ -19,6 +19,6 @@ async def async_get_config_entry_diagnostics(hass, entry) -> dict:
         "entry": async_redact_data(dict(entry.data), TO_REDACT),
         "robot": {
             part: {"last_update_success": data[part].last_update_success, "data": async_redact_data(data[part].data or {}, TO_REDACT)}
-            for part in ("camera_stream", "telemetry", "activity", "speaker") if part in data
+            for part in ("camera_stream", "telemetry", "activity", "speaker", "settings") if part in data
         },
     }

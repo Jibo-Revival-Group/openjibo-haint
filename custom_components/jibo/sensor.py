@@ -19,6 +19,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
     if coordinator is not None:
         async_add_entities([JiboTelemetrySensor(coordinator, entry, data["name"], *description)
                             for description in SENSORS] + [JiboChargingSensor(coordinator, entry, data["name"])])
+    if (vision := data.get("vision")) is not None:
+        async_add_entities([JiboPeopleInView(vision, entry, data["name"])])
     activity = data.get("activity")
     if activity is not None:
         async_add_entities([JiboTelemetrySensor(activity, entry, data["name"], "audio_level", "Microphone RMS", None, "dB")])
@@ -63,6 +65,25 @@ class JiboTelemetrySensor(CoordinatorEntity, SensorEntity):
     @property
     def native_value(self):
         return self.coordinator.data.get(self._key) if self.available else None
+
+
+class JiboPeopleInView(CoordinatorEntity, SensorEntity):
+    _attr_has_entity_name = True
+    _attr_name = "People in View"
+    _attr_icon = "mdi:account-eye"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, vision, entry, name):
+        super().__init__(vision)
+        self._attr_unique_id = f"{entry.entry_id}_people_in_view"
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)}, "name": name,
+            "manufacturer": "Jibo Inc.", "model": "Jibo",
+        }
+
+    @property
+    def native_value(self):
+        return self.coordinator.data
 
 
 class JiboChargingSensor(JiboTelemetrySensor):

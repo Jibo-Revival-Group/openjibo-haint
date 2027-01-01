@@ -63,6 +63,9 @@ class CoordinatorEntity:
     def __init__(self, coordinator):
         self.coordinator = coordinator
 
+    def _handle_coordinator_update(self):
+        pass
+
 
 class Camera:
     def __init__(self):
@@ -79,6 +82,7 @@ helper.DataUpdateCoordinator = Coordinator
 helper.CoordinatorEntity = CoordinatorEntity
 helper.UpdateFailed = HomeAssistantError
 module("homeassistant.helpers.aiohttp_client").async_get_clientsession = lambda hass: hass.session
+sys.modules["homeassistant.helpers.aiohttp_client"].async_aiohttp_proxy_web = None
 module("homeassistant.components.camera").Camera = Camera
 sys.modules["homeassistant.components.camera"].CameraEntityFeature = types.SimpleNamespace(ON_OFF=1)
 module("homeassistant.const").EntityCategory = types.SimpleNamespace(DIAGNOSTIC="diagnostic")
@@ -89,7 +93,7 @@ sensor_module.SensorDeviceClass = types.SimpleNamespace(BATTERY="battery", TEMPE
 sensor_module.SensorStateClass = types.SimpleNamespace(MEASUREMENT="measurement")
 binary_module = module("homeassistant.components.binary_sensor")
 binary_module.BinarySensorEntity = type("BinarySensorEntity", (), {})
-binary_module.BinarySensorDeviceClass = types.SimpleNamespace(CONNECTIVITY="connectivity", PLUG="plug", OPENING="opening")
+binary_module.BinarySensorDeviceClass = types.SimpleNamespace(CONNECTIVITY="connectivity", PLUG="plug", OPENING="opening", OCCUPANCY="occupancy")
 module("homeassistant.config_entries").ConfigEntry = object
 module("homeassistant.core").HomeAssistant = object
 module("homeassistant.helpers.entity_platform").AddEntitiesCallback = object
